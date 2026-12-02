@@ -59,7 +59,7 @@ float D_GGX(float3 normal, float3 halfVector, float roughness)
 }
 
 // Fresnel functions
-float F_Schlick(float3 viewDir, float3 halfVector, float3 f0)
+float3 F_Schlick(float3 viewDir, float3 halfVector, float3 f0)
 {
     float VdotH = saturate(dot(viewDir, halfVector));
     return f0 + (1.0f - f0) * pow(1.0f - VdotH, 5.0f);
@@ -77,7 +77,7 @@ float G_Schlick(float3 normal, float3 viewDir, float roughness)
 float3 MicrofacetBRDF(float3 normal, float3 lightDir, float3 viewDir, float roughness, float3 f0, out float3 F)
 {
     roughness = max(roughness, MIN_ROUGHNESS);
-    float h = normalize(lightDir + viewDir);
+    float3 h = normalize(lightDir + viewDir);
     
     float D = D_GGX(normal, h, roughness);
     F       = F_Schlick(viewDir, h, f0);
@@ -111,7 +111,7 @@ float3 PBRLighting(float3 normal, float3 toLight, float3 toCam, float roughness,
     float diff = Diffuse(normal, toLight);
     float3 F;
     float3 spec = MicrofacetBRDF(normal, toLight, toCam, roughness, specColor, F);
-    float3 balancedDiff = DiffuseEnergyConservation(diff, F, roughness);
+    float3 balancedDiff = DiffuseEnergyConservation(diff, F, metalness);
     return balancedDiff * surfaceColor + spec;
 }
 

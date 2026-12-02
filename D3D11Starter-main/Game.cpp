@@ -143,6 +143,16 @@ Game::Game()
 	auto scratchedRoughness	= LoadTex(L"../../Assets/PBR/scratched_roughness.png");	
 	auto scratchedMetal		= LoadTex(L"../../Assets/PBR/scratched_metal.png");
 
+	auto bronzeAlbedo = LoadTex(L"../../Assets/PBR/bronze_albedo.png");
+	auto bronzeNormals = LoadTex(L"../../Assets/PBR/bronze_normals.png");
+	auto bronzeRoughness = LoadTex(L"../../Assets/PBR/bronze_roughness.png");
+	auto bronzeMetal = LoadTex(L"../../Assets/PBR/bronze_metal.png");
+
+	auto floorAlbedo = LoadTex(L"../../Assets/PBR/floor_albedo.png");
+	auto floorNormals = LoadTex(L"../../Assets/PBR/floor_normals.png");
+	auto floorRoughness = LoadTex(L"../../Assets/PBR/floor_roughness.png");
+	auto floorMetal = LoadTex(L"../../Assets/PBR/floor_metal.png");
+
 	// Load sky textures
 	sky = std::make_shared<Sky>(
 		meshes[0], sampler,
@@ -162,6 +172,8 @@ Game::Game()
 	auto combinedPS = LoadPixelShader(L"CombinedTexturePS.cso");
 
 	// Create a vector of materials for the meshes	
+	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
+	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
@@ -188,31 +200,45 @@ Game::Game()
 	materials[2]->AddTextureSRV(3, scratchedMetal);
 	materials[2]->AddSampler(0, sampler);
 
+	// Bronze Material
+	materials[3]->AddTextureSRV(0, bronzeAlbedo);
+	materials[3]->AddTextureSRV(1, bronzeNormals);
+	materials[3]->AddTextureSRV(2, bronzeRoughness);
+	materials[3]->AddTextureSRV(3, bronzeMetal);
+	materials[3]->AddSampler(0, sampler);
+
+	// Floor Texture
+	materials[4]->AddTextureSRV(0, floorAlbedo);
+	materials[4]->AddTextureSRV(1, floorNormals);
+	materials[4]->AddTextureSRV(2, floorRoughness);
+	materials[4]->AddTextureSRV(3, floorMetal);
+	materials[4]->AddSampler(0, sampler);
+
 
 	// Creating game entities
-	entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[0]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[0]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[2], materials[0]));
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[0]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[4], materials[0]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[0]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[6], materials[0]));
-
-	entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[1]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[1]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[2], materials[1]));
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[1]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[4], materials[1]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[1]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[6], materials[1]));
-
-	entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[2]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[2]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[2], materials[2]));
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[2]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[4], materials[2]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[2]));
-	entities.push_back(std::make_shared<GameEntity>(meshes[6], materials[2]));
+	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[3]));
+	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
+	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
+	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
+
+	//entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[2], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[4], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[1]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[6], materials[1]));
+
+	//entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[2], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[4], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[2]));
+	//entities.push_back(std::make_shared<GameEntity>(meshes[6], materials[2]));
 
 	// Give each entity a different position
 	entities[0]->GetTransform()->SetPosition(-9.0f, 0.0f, 0.0f);
@@ -223,21 +249,21 @@ Game::Game()
 	entities[5]->GetTransform()->SetPosition(6.0f, 0.0f, 0.0f);
 	entities[6]->GetTransform()->SetPosition(9.0f, 0.0f, 0.0f);
 
-	entities[7]->GetTransform()->SetPosition(-9.0f, 3.0f, 0.0f);
-	entities[8]->GetTransform()->SetPosition(-6.0f, 3.0f, 0.0f);
-	entities[9]->GetTransform()->SetPosition(-3.0f, 3.0f, 0.0f);
-	entities[10]->GetTransform()->SetPosition(0.0f, 3.0f, 0.0f);
-	entities[11]->GetTransform()->SetPosition(3.0f, 3.0f, 0.0f);
-	entities[12]->GetTransform()->SetPosition(6.0f, 3.0f, 0.0f);
-	entities[13]->GetTransform()->SetPosition(9.0f, 3.0f, 0.0f);
+	//entities[7]->GetTransform()->SetPosition(-9.0f, 3.0f, 0.0f);
+	//entities[8]->GetTransform()->SetPosition(-6.0f, 3.0f, 0.0f);
+	//entities[9]->GetTransform()->SetPosition(-3.0f, 3.0f, 0.0f);
+	//entities[10]->GetTransform()->SetPosition(0.0f, 3.0f, 0.0f);
+	//entities[11]->GetTransform()->SetPosition(3.0f, 3.0f, 0.0f);
+	//entities[12]->GetTransform()->SetPosition(6.0f, 3.0f, 0.0f);
+	//entities[13]->GetTransform()->SetPosition(9.0f, 3.0f, 0.0f);
 
-	entities[14]->GetTransform()->SetPosition(-9.0f, -3.0f, 0.0f);
-	entities[15]->GetTransform()->SetPosition(-6.0f, -3.0f, 0.0f);
-	entities[16]->GetTransform()->SetPosition(-3.0f, -3.0f, 0.0f);
-	entities[17]->GetTransform()->SetPosition(0.0f, -3.0f, 0.0f);
-	entities[18]->GetTransform()->SetPosition(3.0f, -3.0f, 0.0f);
-	entities[19]->GetTransform()->SetPosition(6.0f, -3.0f, 0.0f);
-	entities[20]->GetTransform()->SetPosition(9.0f, -3.0f, 0.0f);
+	//entities[14]->GetTransform()->SetPosition(-9.0f, -3.0f, 0.0f);
+	//entities[15]->GetTransform()->SetPosition(-6.0f, -3.0f, 0.0f);
+	//entities[16]->GetTransform()->SetPosition(-3.0f, -3.0f, 0.0f);
+	//entities[17]->GetTransform()->SetPosition(0.0f, -3.0f, 0.0f);
+	//entities[18]->GetTransform()->SetPosition(3.0f, -3.0f, 0.0f);
+	//entities[19]->GetTransform()->SetPosition(6.0f, -3.0f, 0.0f);
+	//entities[20]->GetTransform()->SetPosition(9.0f, -3.0f, 0.0f);
 
 	// Create lights
 	// Red light pointing forward
@@ -245,23 +271,23 @@ Game::Game()
 	dir1.Type = LIGHT_TYPE_DIRECTIONAL;
 	XMStoreFloat3(&dir1.Direction, XMVector3Normalize(XMVectorSet(1, 0, 0.5f, 0)));
 	dir1.Color = XMFLOAT3(1, 0, 0);
-	dir1.Intensity = 1.0f;
+	dir1.Intensity = 0.0f;
 	lights.push_back(dir1);
 
 	// White light pointing down
 	Light dir2 = {};
 	dir2.Type = LIGHT_TYPE_DIRECTIONAL;
-	XMStoreFloat3(&dir2.Direction, XMVector3Normalize(XMVectorSet(-0.1f, -1, 0, 0)));
-	dir2.Color = XMFLOAT3(0, 1, 0);
+	XMStoreFloat3(&dir2.Direction, XMVector3Normalize(XMVectorSet(15, -1, 0.5f, 0)));
+	dir2.Color = XMFLOAT3(1, 1, 1);
 	dir2.Intensity = 1.0f;
 	lights.push_back(dir2);
 
 	// White light pointing up at an angle
 	Light dir3 = {};
 	dir3.Type = LIGHT_TYPE_DIRECTIONAL;
-	XMStoreFloat3(&dir3.Direction, XMVector3Normalize(XMVectorSet(-1, 1, -0.5f, 0)));
+	XMStoreFloat3(&dir3.Direction, XMVector3Normalize(XMVectorSet(0, 0, -1, 0)));
 	dir3.Color = XMFLOAT3(1, 1, 1);
-	dir3.Intensity = 0.5f;
+	dir3.Intensity = 0.0f;
 	lights.push_back(dir3);
 
 	// White light
@@ -269,8 +295,8 @@ Game::Game()
 	point1.Type = LIGHT_TYPE_POINT;
 	point1.Position = XMFLOAT3(-1.5f, 0, -2);
 	point1.Color = XMFLOAT3(1, 1, 1);
-	point1.Intensity = 1.0f;
-	point1.Range = 10.0f;
+	point1.Intensity = 0.0f;
+	point1.Range = 0.0f;
 	lights.push_back(point1);
 
 	// Green light
@@ -278,7 +304,7 @@ Game::Game()
 	point2.Type = LIGHT_TYPE_POINT;
 	point2.Position = XMFLOAT3(1.5f, 0, -2);
 	point2.Color = XMFLOAT3(0, 1, 0);
-	point2.Intensity = 1.0f;
+	point2.Intensity = 0.0f;
 	point2.Range = 10.0f;
 	lights.push_back(point2);
 
@@ -289,7 +315,7 @@ Game::Game()
 	spot1.Direction = XMFLOAT3(0, -1, 0);
 	spot1.Range = 15.0f;
 	spot1.Color = XMFLOAT3(0, 0, 1);
-	spot1.Intensity = 2.0f;
+	spot1.Intensity = 0.0f;
 	spot1.SpotInnerAngle = DirectX::XMConvertToRadians(20.0f);
 	spot1.SpotOuterAngle = DirectX::XMConvertToRadians(30.0f);
 	lights.push_back(spot1);

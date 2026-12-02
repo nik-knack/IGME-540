@@ -15,7 +15,6 @@ Texture2D NormalMap         : register(t1);
 Texture2D RoughnessMap      : register(t2);
 Texture2D MetalnessMap      : register(t3);
 SamplerState BasicSampler   : register(s0);
-//Texture2D SurfaceTexture    : register(t0);
 
 // --------------------------------------------------------
 // The entry point (main method) for our pixel shader
