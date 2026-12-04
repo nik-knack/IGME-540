@@ -46,6 +46,7 @@ Game::Game()
 	//  - You'll be expanding and/or replacing these later
 	LoadShaders();				// May adjust as see fit in the future
 	CreateGeometry();
+	CreateShadowMapResources();
 
 	// Obtain the D3D11 context
 	HRESULT hr = Graphics::Context.As(&context1);
@@ -544,6 +545,51 @@ void Game::FillAndBindNextConstantBuffer(const void* data, unsigned int dataSize
 
 void Game::CreateShadowMapResources()
 {
+	// Template for creating a texture resource
+	D3D11_TEXTURE2D_DESC td = {};
+	td.Width = shadowMapResolution;
+	td.Height = shadowMapResolution;	
+	td.ArraySize = 1;
+	td.MipLevels = 1;
+	td.Format = DXGI_FORMAT_R32_TYPELESS;
+	td.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+	td.SampleDesc.Count = 1;
+
+	Microsoft::WRL::ComPtr<ID3D11Texture2D> tex;
+	Graphics::Device->CreateTexture2D(&td, 0, tex.GetAddressOf());
+
+	// Depth stencil view
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+	dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	Graphics::Device->CreateDepthStencilView(tex.Get(), &dsvDesc, shadowDSV.GetAddressOf());
+
+	// Shader resource view
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	Graphics::Device->CreateShaderResourceView(tex.Get(), &srvDesc, shadowSRV.GetAddressOf());
+
+	// Comparison sampler 
+	D3D11_SAMPLER_DESC samplerDesc = {};
+	samplerDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_LESS_EQUAL;
+	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.BorderColor[0] = samplerDesc.BorderColor[1] = samplerDesc.BorderColor[2] = samplerDesc.BorderColor[3] = 1.0f;
+	Graphics::Device->CreateSamplerState(&samplerDesc, shadowSampler.GetAddressOf());
+
+	// Rasterizer with depth bias 
+	D3D11_RASTERIZER_DESC rasterDesc = {};
+	rasterDesc.FillMode = D3D11_FILL_SOLID;
+	rasterDesc.CullMode = D3D11_CULL_BACK;
+	rasterDesc.DepthClipEnable = false;
+	rasterDesc.DepthBias = 1000;
+	rasterDesc.DepthBiasClamp = 0.0f;
+	rasterDesc.SlopeScaledDepthBias = 1.0f;
+	Graphics::Device->CreateRasterizerState(&rasterDesc, shadowRasterizer.GetAddressOf());
+
+	UpdateLightMatrices();
 }
 
 void Game::UpdateLightMatrices()
