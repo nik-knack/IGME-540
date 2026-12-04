@@ -120,7 +120,8 @@ float3 DirectionalLight(Light light, float3 normal, float3 worldPos, float3 camP
 {
     float3 toLight = normalize(-light.Direction);
     float3 toCam = normalize(camPos - worldPos);
-    return PBRLighting(normal, toLight, toCam, roughness, metalness, surfaceColor, specColor) * light.Intensity * light.Color;
+    return PBRLighting(normal, toLight, toCam, 
+        roughness, metalness, surfaceColor, specColor) * light.Intensity * light.Color;
 }
 
 float3 PointLight(Light light, float3 normal, float3 worldPos, float3 camPos,
@@ -140,7 +141,8 @@ float3 SpotLight(Light light, float3 normal, float3 worldPos, float3 camPos,
     float cosOuter = cos(light.SpotOuterAngle);
     float cosInner = cos(light.SpotInnerAngle);
     float falloff = saturate((pixelCos - cosOuter) / (cosInner - cosOuter));
-    return PointLight(light, normal, worldPos, camPos, roughness, metalness, surfaceColor, specColor) * falloff;
+    return PointLight(light, normal, worldPos, camPos, 
+        roughness, metalness, surfaceColor, specColor) * falloff;
 }
 
 #endif

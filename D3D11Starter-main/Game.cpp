@@ -223,6 +223,7 @@ Game::Game()
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
 	entities.push_back(std::make_shared<GameEntity>(meshes[3], materials[4]));
+	entities.push_back(std::make_shared<GameEntity>(meshes[5], materials[0]));
 
 	//entities.push_back(std::make_shared<GameEntity>(meshes[0], materials[1]));
 	//entities.push_back(std::make_shared<GameEntity>(meshes[1], materials[1]));
@@ -248,6 +249,9 @@ Game::Game()
 	entities[4]->GetTransform()->SetPosition(3.0f, 0.0f, 0.0f);
 	entities[5]->GetTransform()->SetPosition(6.0f, 0.0f, 0.0f);
 	entities[6]->GetTransform()->SetPosition(9.0f, 0.0f, 0.0f);
+	entities[7]->GetTransform()->SetPosition(0.0f, -4.0f, 0.0f);
+	entities[7]->GetTransform()->SetScale(10.0f, 1.0f, 10.0f);
+	
 
 	//entities[7]->GetTransform()->SetPosition(-9.0f, 3.0f, 0.0f);
 	//entities[8]->GetTransform()->SetPosition(-6.0f, 3.0f, 0.0f);
@@ -538,6 +542,18 @@ void Game::FillAndBindNextConstantBuffer(const void* data, unsigned int dataSize
 	cbHeapOffsetInBytes += reservationSize;
 }
 
+void Game::CreateShadowMapResources()
+{
+}
+
+void Game::UpdateLightMatrices()
+{
+}
+
+void Game::RenderShadowMap()
+{
+}
+
 
 // --------------------------------------------------------
 // Handle resizing to match the new window size
@@ -568,10 +584,15 @@ void Game::Update(float deltaTime, float totalTime)
 		cameras[activeCameraIndex]->Update(deltaTime);
 	}
 
-	for (auto& entity : entities)
+	// Move entities to test real-time shadow mapping
+	for (unsigned int i = 0; i < entities.size() - 1; ++i)
 	{
-		entity->GetTransform()->Rotate(0.0f, deltaTime, 0.0f);
+		entities[i]->GetTransform()->Rotate(0, deltaTime, 0);
+		XMFLOAT3 p = entities[i]->GetTransform()->GetPosition();
+		p.y = sinf(totalTime + i) * 1.5f;
+		entities[i]->GetTransform()->SetPosition(p);
 	}
+
 
 	// Call helper method to update ImGui
 	Game::ImGuiUpdate(deltaTime);

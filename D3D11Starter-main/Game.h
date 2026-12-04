@@ -106,5 +106,18 @@ private:
 
 	// Store the skybox
 	std::shared_ptr<Sky> sky;
+
+	// Shadow resources
+	Microsoft::WRL::ComPtr<ID3D11DepthStencilView> shadowDSV;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shadowSRV;
+	Microsoft::WRL::ComPtr<ID3D11RasterizerState> shadowRasterizer;
+	Microsoft::WRL::ComPtr<ID3D11SamplerState> shadowSampler;
+	DirectX::XMFLOAT4X4 lightViewMatrix;
+	DirectX::XMFLOAT4X4 lightProjectionMatrix;
+	int shadowMapResolution = 2048;
+
+	void CreateShadowMapResources();
+	void UpdateLightMatrices();
+	void RenderShadowMap();
 };
 
