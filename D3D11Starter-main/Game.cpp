@@ -271,12 +271,12 @@ Game::Game()
 	//entities[20]->GetTransform()->SetPosition(9.0f, -3.0f, 0.0f);
 
 	// Create lights
-	// Red light pointing forward
+	// White light pointing at an angle
 	Light dir1 = {};
 	dir1.Type = LIGHT_TYPE_DIRECTIONAL;
-	XMStoreFloat3(&dir1.Direction, XMVector3Normalize(XMVectorSet(1, 0, 0.5f, 0)));
-	dir1.Color = XMFLOAT3(1, 0, 0);
-	dir1.Intensity = 0.0f;
+	XMStoreFloat3(&dir1.Direction, XMVector3Normalize(XMVectorSet(1, -1, 1, 0)));
+	dir1.Color = XMFLOAT3(1, 1, 1);
+	dir1.Intensity = 1.0f;
 	lights.push_back(dir1);
 
 	// White light pointing down
@@ -284,7 +284,7 @@ Game::Game()
 	dir2.Type = LIGHT_TYPE_DIRECTIONAL;
 	XMStoreFloat3(&dir2.Direction, XMVector3Normalize(XMVectorSet(15, -1, 0.5f, 0)));
 	dir2.Color = XMFLOAT3(1, 1, 1);
-	dir2.Intensity = 1.0f;
+	dir2.Intensity = 0.0f;
 	lights.push_back(dir2);
 
 	// White light pointing up at an angle
@@ -546,17 +546,17 @@ void Game::FillAndBindNextConstantBuffer(const void* data, unsigned int dataSize
 void Game::CreateShadowMapResources()
 {
 	// Template for creating a texture resource
-	D3D11_TEXTURE2D_DESC td = {};
-	td.Width = shadowMapResolution;
-	td.Height = shadowMapResolution;	
-	td.ArraySize = 1;
-	td.MipLevels = 1;
-	td.Format = DXGI_FORMAT_R32_TYPELESS;
-	td.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
-	td.SampleDesc.Count = 1;
+	D3D11_TEXTURE2D_DESC texDesc = {};
+	texDesc.Width = shadowMapResolution;
+	texDesc.Height = shadowMapResolution;	
+	texDesc.ArraySize = 1;
+	texDesc.MipLevels = 1;
+	texDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+	texDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+	texDesc.SampleDesc.Count = 1;
 
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> tex;
-	Graphics::Device->CreateTexture2D(&td, 0, tex.GetAddressOf());
+	Graphics::Device->CreateTexture2D(&texDesc, 0, tex.GetAddressOf());
 
 	// Depth stencil view
 	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
@@ -594,6 +594,13 @@ void Game::CreateShadowMapResources()
 
 void Game::UpdateLightMatrices()
 {
+	// Set up lights[1] as the light casting shadows
+	XMVECTOR dir = XMLoadFloat3(&lights[1].Direction);
+	XMVECTOR pos = XMLoadFloat3(&lights[1].Position);
+	XMMATRIX view = XMMatrixLookToLH(pos, dir, XMVectorSet(0, 1, 0, 0));
+	XMMATRIX proj = XMMatrixOrthographicLH(30.0f, 30.0f, 0.1f, 100.0f);
+	XMStoreFloat4x4(&lightViewMatrix, view);
+	XMStoreFloat4x4(&lightProjectionMatrix, proj);
 }
 
 void Game::RenderShadowMap()
@@ -663,6 +670,10 @@ void Game::Draw(float deltaTime, float totalTime)
 		Graphics::Context->ClearRenderTargetView(Graphics::BackBufferRTV.Get(),	color);
 		Graphics::Context->ClearDepthStencilView(Graphics::DepthBufferDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
+
+	// Render the scene's depth from the light's view
+	UpdateLightMatrices();
+	RenderShadowMap();
 		
 	// Get camera's view and projection matrices shared by all entities
 	//vertexShaderData.view = cameras[activeCameraIndex]->GetViewMatrix();
@@ -691,6 +702,8 @@ void Game::Draw(float deltaTime, float totalTime)
 		vertexShaderData.view = cameras[activeCameraIndex]->GetViewMatrix();
 		vertexShaderData.projection = cameras[activeCameraIndex]->GetProjectionMatrix();
 		vertexShaderData.worldInvTranspose = entity->GetTransform()->GetWorldInverseTransposeMatrix();
+		vertexShaderData.lightView = lightViewMatrix;
+		vertexShaderData.lightProjection = lightProjectionMatrix;
 
 		// Upload and bind vertex shader with the constant buffer
 		FillAndBindNextConstantBuffer(

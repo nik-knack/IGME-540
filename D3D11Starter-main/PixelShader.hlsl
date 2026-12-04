@@ -10,11 +10,13 @@ cbuffer ExternalData : register(b0)
     Light lights[6];
 };
 
-Texture2D Albedo            : register(t0);
-Texture2D NormalMap         : register(t1);
-Texture2D RoughnessMap      : register(t2);
-Texture2D MetalnessMap      : register(t3);
-SamplerState BasicSampler   : register(s0);
+Texture2D Albedo                        : register(t0);
+Texture2D NormalMap                     : register(t1);
+Texture2D RoughnessMap                  : register(t2);
+Texture2D MetalnessMap                  : register(t3);
+Texture2D ShadowMap                     : register(t4);
+SamplerState BasicSampler               : register(s0);
+SamplerComparisonState ShadowSampler    : register(s1);
 
 // --------------------------------------------------------
 // The entry point (main method) for our pixel shader
@@ -47,24 +49,39 @@ float4 main(VertexToPixel input) : SV_TARGET
     // Specular color
     float3 specColor = lerp(0.04f, albedo, metalness);
     
+    // Shadow mapping
+    float2 shadowUV = input.shadowMapPosition.xy / input.shadowMapPosition.w * 0.5f + 0.5f;
+    shadowUV.y = 1.0f - shadowUV.y;
+    float distToLight = input.shadowMapPosition.z / input.shadowMapPosition.w;
+    float shadowAmount = ShadowMap.SampleCmpLevelZero(ShadowSampler, shadowUV, distToLight).r;
+    
     // Ambient is indirect diffuse
     float3 total = ambientColor * albedo * (1.0f - metalness);
-    
+   
     for (int i = 0; i < 6; i++)
     {
         Light light = lights[i];
+        float3 lightResult = float3(0, 0, 0);
+        
         switch (light.Type)
         {
             case 0:
-                total += DirectionalLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
+                lightResult += DirectionalLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
                 break;
             case 1:
-                total += PointLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
+                lightResult += PointLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
                 break;
             case 2:
-                total += SpotLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
+                lightResult += SpotLight(light, input.normal, input.worldPosition, cameraPosition, roughness, metalness, albedo, specColor);
                 break;
         }
+        
+        // Only the shadow-casting light is affected by the shadow map
+        if (i == 0)
+        {
+            lightResult *= shadowAmount;
+        }
+        total += lightResult;
     }
     
     // Gamma-correct the final color
