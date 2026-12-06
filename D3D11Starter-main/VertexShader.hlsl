@@ -23,14 +23,15 @@ VertexToPixel main( VertexShaderInput input )
 
     float4 worldPosition = mul(world, float4(input.localPosition, 1.0f));
     float4 viewPosition = mul(view, worldPosition);
-    float4 shadowWVP = mul(lightProjection, mul(lightView, world));
 	
     output.screenPosition = mul(projection, viewPosition);
     output.uv = input.uv;
     output.normal = mul((float3x3)worldInvTranspose, input.normal);
     output.tangent = mul((float3x3)world, input.tangent);
     output.worldPosition = worldPosition.xyz;
-    output.shadowMapPosition = mul(shadowWVP, float4(input.localPosition, 1.0f));
+    
+    float4 lightViewPosition = mul(lightView, worldPosition);
+    output.shadowMapPosition = mul(lightProjection, lightViewPosition);
 
 	return output;
 }

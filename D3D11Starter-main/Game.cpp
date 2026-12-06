@@ -178,7 +178,7 @@ Game::Game()
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
 	materials.push_back(std::make_shared<Material>(XMFLOAT4(1, 1, 1, 1), vertexShader, pixelShader));
-	materials.push_back(std::make_shared<Material>(XMFLOAT4(0, 1, 0, 1), vertexShader, customPS));
+	//materials.push_back(std::make_shared<Material>(XMFLOAT4(0, 1, 0, 1), vertexShader, customPS));
 
 	// Wood Material
 	materials[0]->AddTextureSRV(0, woodAlbedo);
@@ -282,9 +282,9 @@ Game::Game()
 	// White light pointing down
 	Light dir2 = {};
 	dir2.Type = LIGHT_TYPE_DIRECTIONAL;
-	XMStoreFloat3(&dir2.Direction, XMVector3Normalize(XMVectorSet(15, -1, 0.5f, 0)));
+	XMStoreFloat3(&dir2.Direction, XMVector3Normalize(XMVectorSet(1, -1, 1, 0)));
 	dir2.Color = XMFLOAT3(1, 1, 1);
-	dir2.Intensity = 0.0f;
+	dir2.Intensity = 1.0f;
 	lights.push_back(dir2);
 
 	// White light pointing up at an angle
@@ -298,9 +298,9 @@ Game::Game()
 	// White light
 	Light point1 = {};
 	point1.Type = LIGHT_TYPE_POINT;
-	point1.Position = XMFLOAT3(-1.5f, 0, -2);
+	point1.Position = XMFLOAT3(-1, 1, 1);
 	point1.Color = XMFLOAT3(1, 1, 1);
-	point1.Intensity = 0.0f;
+	point1.Intensity = 1.0f;
 	point1.Range = 0.0f;
 	lights.push_back(point1);
 
@@ -588,8 +588,6 @@ void Game::CreateShadowMapResources()
 	rasterDesc.DepthBiasClamp = 0.0f;
 	rasterDesc.SlopeScaledDepthBias = 1.0f;
 	Graphics::Device->CreateRasterizerState(&rasterDesc, shadowRasterizer.GetAddressOf());
-
-	UpdateLightMatrices();
 }
 
 void Game::UpdateLightMatrices()
@@ -605,6 +603,51 @@ void Game::UpdateLightMatrices()
 
 void Game::RenderShadowMap()
 {
+	// Unbind SRVs so the shadow map isn't bound as input and output at once
+	ID3D11ShaderResourceView* nullSRVs[128] = {};
+	Graphics::Context->PSSetShaderResources(0, 128, nullSRVs);
+
+	Graphics::Context->ClearDepthStencilView(shadowDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+	// Shadow DSV
+	ID3D11RenderTargetView* nullRTV = nullptr;
+	Graphics::Context->OMSetRenderTargets(1, &nullRTV, shadowDSV.Get());
+	Graphics::Context->RSSetState(shadowRasterizer.Get());
+
+	D3D11_VIEWPORT vp = {};
+	vp.Width = (float)shadowMapResolution;
+	vp.Height = (float)shadowMapResolution;
+	vp.MaxDepth = 1.0f;
+	Graphics::Context->RSSetViewports(1, &vp);
+
+	Graphics::Context->VSSetShader(vertexShader.Get(), 0, 0);
+	Graphics::Context->PSSetShader(0, 0, 0);
+
+	VertexShaderData shadowData = {};
+	shadowData.view = lightViewMatrix;
+	shadowData.projection = lightProjectionMatrix;
+	shadowData.lightView = lightViewMatrix;
+	shadowData.lightProjection = lightProjectionMatrix;
+
+	for (auto& e : entities)
+	{
+		shadowData.world = e->GetTransform()->GetWorldMatrix();
+		shadowData.worldInvTranspose = e->GetTransform()->GetWorldInverseTransposeMatrix();
+		FillAndBindNextConstantBuffer(
+			&shadowData,
+			sizeof(VertexShaderData),
+			D3D11_SHVER_VERTEX_SHADER,
+			0
+		);
+		e->Draw();
+	}
+
+	// Back to normal pipeline state
+	Graphics::Context->OMSetRenderTargets(1, Graphics::BackBufferRTV.GetAddressOf(), Graphics::DepthBufferDSV.Get());
+	vp.Width = (float)Window::Width();
+	vp.Height = (float)Window::Height();
+	Graphics::Context->RSSetViewports(1, &vp);
+	Graphics::Context->RSSetState(0);
 }
 
 
@@ -730,6 +773,9 @@ void Game::Draw(float deltaTime, float totalTime)
 		// Bind textures and samplers
 		material->BindTexturesAndSamplers();
 
+		Graphics::Context->PSSetShaderResources(4, 1, shadowSRV.GetAddressOf());
+		Graphics::Context->PSSetSamplers(1, 1, shadowSampler.GetAddressOf());
+
 		entity->Draw();
 	}
 
@@ -832,8 +878,10 @@ void Game::ImGuiUpdate(float deltaTime) {
 
 			auto material = materials[i];
 
+
 			if (ImGui::TreeNode(materialName.c_str()))
 			{
+				ImGui::Image((ImTextureID)shadowSRV.Get(), ImVec2(256, 256));
 				// Color tint
 				DirectX::XMFLOAT4 tint = material->GetColorTint();
 
@@ -857,6 +905,8 @@ void Game::ImGuiUpdate(float deltaTime) {
 				{
 					material->SetUVOffset(offset);
 				}
+
+				
 
 				ImGui::TreePop();
 			}
